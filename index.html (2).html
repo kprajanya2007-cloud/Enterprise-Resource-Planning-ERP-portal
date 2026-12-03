@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusERP — Enterprise Resource Planning Portal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbars for enterprise density */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden">
+
+  <!-- App Shell -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-slate-900 text-slate-300 flex flex-col transition-all duration-300 -translate-x-full lg:translate-x-0 border-r border-slate-800 shrink-0">
+      <!-- Brand Header -->
+      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-800/80 shrink-0">
+        <div class="flex items-center gap-3 overflow-hidden">
+          <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold shadow-md shadow-indigo-950/50 shrink-0">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+          </div>
+          <div class="sidebar-label truncate">
+            <span class="font-bold text-white tracking-tight text-base block leading-none">NexusERP</span>
+            <span class="text-[11px] text-slate-400 font-medium tracking-wider uppercase mt-1 block">Enterprise Suite</span>
+          </div>
+        </div>
+        <!-- Desktop Collapse Button -->
+        <button onclick="toggleDesktopSidebar()" title="Toggle Sidebar" class="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+          <i id="collapse-icon" data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+        <!-- Mobile Close Button -->
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" id="sidebar-nav">
+        <div class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 sidebar-label">Core Operations</div>
+        
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Dashboard</span>
+        </button>
+
+        <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/70 transition-all">
+          <div class="flex items-center gap-3 min-w-0">
+            <i data-lucide="warehouse" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Inventory & Warehouse</span>
+          </div>
+          <span id="nav-badge-lowstock" class="sidebar-label text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">2</span>
+        </button>
+
+        <button data-tab="sales" onclick="switchTab('sales')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/70 transition-all">
+          <div class="flex items-center gap-3 min-w-0">
+            <i data-lucide="shopping-cart" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Sales & Orders</span>
+          </div>
+          <span id="nav-badge-orders" class="sidebar-label text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300">6</span>
+        </button>
+
+        <button data-tab="procurement" onclick="switchTab('procurement')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/70 transition-all">
+          <div class="flex items-center gap-3 min-w-0">
+            <i data-lucide="truck" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Procurement & Vendors</span>
+          </div>
+          <span id="nav-badge-po" class="sidebar-label text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">2</span>
+        </button>
+
+        <div class="pt-4 pb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 sidebar-label">Corporate & Ledger</div>
+
+        <button data-tab="hr" onclick="switchTab('hr')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/70 transition-all">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">HR & Payroll</span>
+        </button>
+
+        <button data-tab="finance" onclick="switchTab('finance')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/70 transition-all">
+          <i data-lucide="indian-rupee" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Finance & Accounting</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer: GST & FY Status + Reset Demo Data -->
+      <div class="p-3 border-t border-slate-800 space-y-2 shrink-0">
+        <div class="sidebar-label bg-slate-800/70 rounded-lg p-2.5 border border-slate-700/60">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-400">FY 2026–27 (Q3)</span>
+            <span class="inline-flex items-center gap-1 text-emerald-400 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> GST Synced
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1 font-mono truncate">GSTIN: 29AABCC4812F1Z5</p>
+        </div>
+
+        <button onclick="openResetModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-rose-950/70 hover:border-rose-800/70 border border-slate-700 transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="sidebar-label">Reset Demo Data</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <!-- Left: Mobile Menu Trigger + Company Selector -->
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+
+          <!-- Company Selector Dropdown -->
+          <div class="relative">
+            <button onclick="toggleDropdown('company-dropdown')" class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50/70 hover:bg-slate-100/70 transition-colors text-left">
+              <div class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0" id="company-avatar">CT</div>
+              <div class="hidden sm:block">
+                <div id="selected-company-name" class="text-xs font-semibold text-slate-800 leading-tight truncate max-w-[190px]">Coastal Tech & Logistics Pvt. Ltd.</div>
+                <div id="selected-company-branch" class="text-[10px] text-slate-500 leading-tight">Bengaluru HQ • Unit 01</div>
+              </div>
+              <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </button>
+
+            <!-- Company Popover -->
+            <div id="company-dropdown" class="hidden absolute left-0 mt-2 w-72 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50">
+              <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Select Legal Entity</div>
+              <button onclick="selectCompany('Coastal Tech & Logistics Pvt. Ltd.', 'Bengaluru HQ • Unit 01', 'CT')" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-3">
+                <span class="w-7 h-7 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">CT</span>
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">Coastal Tech & Logistics Pvt. Ltd.</div>
+                  <div class="text-[11px] text-slate-500">Bengaluru HQ • GSTIN: 29AABCC4812F1Z5</div>
+                </div>
+              </button>
+              <button onclick="selectCompany('Deccan Precision Components Ltd.', 'Pune Plant • Unit 02', 'DP')" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-3">
+                <span class="w-7 h-7 rounded-md bg-indigo-600 text-white flex items-center justify-center text-xs font-bold">DP</span>
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">Deccan Precision Components Ltd.</div>
+                  <div class="text-[11px] text-slate-500">Pune Plant • GSTIN: 27AABCD9014K1Z2</div>
+                </div>
+              </button>
+              <button onclick="selectCompany('Malabar Agro & ColdChain LLP', 'Kochi Hub • Unit 03', 'MA')" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-3">
+                <span class="w-7 h-7 rounded-md bg-amber-600 text-white flex items-center justify-center text-xs font-bold">MA</span>
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">Malabar Agro & ColdChain LLP</div>
+                  <div class="text-[11px] text-slate-500">Kochi Hub • GSTIN: 32AABFM7721P1Z9</div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: Global Live Search -->
+        <div class="relative flex-1 max-w-md">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="global-search-input"
+              type="text"
+              placeholder="Search SKUs, orders, POs, employees, ledger..."
+              oninput="handleGlobalSearch(this.value)"
+              onfocus="handleGlobalSearch(this.value)"
+              class="w-full pl-9 pr-8 py-1.5 text-sm bg-slate-100/80 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-slate-400"
+            />
+            <button id="clear-global-search" onclick="clearGlobalSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <i data-lucide="x-circle" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Global Search Results Dropdown -->
+          <div id="global-search-results" class="hidden absolute left-0 right-0 mt-2 bg-white rounded-xl shadow-xl border border-slate-200 max-h-96 overflow-y-auto z-50 divide-y divide-slate-100">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Right: Notifications Bell + User Profile Badge -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <!-- Notifications -->
+          <div class="relative">
+            <button onclick="toggleDropdown('notifications-dropdown')" class="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors" aria-label="Notifications">
+              <i data-lucide="bell" class="w-5 h-5"></i>
+              <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+            </button>
+
+            <!-- Notifications Popover -->
+            <div id="notifications-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-xl border border-slate-200 z-50 overflow-hidden">
+              <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">System Alerts & Approvals</span>
+                <button onclick="markAllNotificationsRead()" class="text-xs font-medium text-indigo-600 hover:text-indigo-700">Mark all read</button>
+              </div>
+              <div id="notifications-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+
+          <!-- User Profile Badge -->
+          <div class="flex items-center gap-2.5 pl-1">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-semibold text-xs flex items-center justify-center shadow-xs">
+              KP
+            </div>
+            <div class="hidden md:block text-left">
+              <div class="text-xs font-semibold text-slate-800 leading-tight">K Prajanya</div>
+              <div class="text-[11px] text-slate-500 leading-tight">Operations Admin</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Module Content Area -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+
+        <!-- =========================================================
+             1. DASHBOARD OVERVIEW VIEW
+        ========================================================== -->
+        <section id="view-dashboard" class="module-view space-y-6">
+          <!-- Page Title & Quick Actions -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Executive Operations Dashboard</h1>
+              <p class="text-sm text-slate-500 mt-0.5">Real-time enterprise performance across warehouses, sales, procurement, and finance.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openModal('modal-sales-order')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 shadow-2xs transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> New Sales Order
+              </button>
+              <button onclick="openModal('modal-po')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition-colors">
+                <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> Raise Purchase Order
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- KPI 1: Total Revenue -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs hover:shadow-sm transition-shadow">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Revenue (YTD)</span>
+                <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="trending-up" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-total-revenue" class="text-2xl font-bold text-slate-900 mt-3 tabular-nums">₹0</div>
+              <div class="flex items-center gap-2 mt-2 text-xs">
+                <span class="inline-flex items-center gap-0.5 font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">
+                  <i data-lucide="arrow-up-right" class="w-3 h-3"></i> +14.8%
+                </span>
+                <span class="text-slate-500">vs last quarter</span>
+              </div>
+            </div>
+
+            <!-- KPI 2: Active Purchase Orders -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs hover:shadow-sm transition-shadow">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Purchase Orders</span>
+                <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2.5 mt-3">
+                <div id="kpi-active-pos" class="text-2xl font-bold text-slate-900 tabular-nums">0</div>
+                <span id="kpi-po-value" class="text-xs font-mono text-slate-500">(₹0 committed)</span>
+              </div>
+              <div class="flex items-center gap-2 mt-2 text-xs">
+                <span id="kpi-pending-po-badge" class="inline-flex items-center gap-1 font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-md">
+                  0 pending approval
+                </span>
+                <span class="text-slate-500">across vendors</span>
+              </div>
+            </div>
+
+            <!-- KPI 3: Inventory Valuation -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs hover:shadow-sm transition-shadow">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Inventory Valuation</span>
+                <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <i data-lucide="boxes" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-inventory-val" class="text-2xl font-bold text-slate-900 mt-3 tabular-nums">₹0</div>
+              <div class="flex items-center gap-2 mt-2 text-xs">
+                <span id="kpi-sku-count" class="font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded-md">0 SKUs</span>
+                <span id="kpi-low-stock-text" class="text-rose-600 font-medium">0 low/out of stock</span>
+              </div>
+            </div>
+
+            <!-- KPI 4: Active Employees -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs hover:shadow-sm transition-shadow">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Workforce</span>
+                <div class="w-9 h-9 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
+                  <i data-lucide="user-check" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2.5 mt-3">
+                <div id="kpi-active-employees" class="text-2xl font-bold text-slate-900 tabular-nums">0</div>
+                <span id="kpi-avg-attendance" class="text-xs font-medium text-emerald-600">96.4% avg attendance</span>
+              </div>
+              <div class="flex items-center gap-2 mt-2 text-xs">
+                <span id="kpi-payroll-status" class="inline-flex items-center gap-1 font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded-md">
+                  Payroll Pending
+                </span>
+                <span class="text-slate-500">for Dec 2026</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart & Approvals Grid -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <!-- Interactive Revenue vs Expenses Bar Chart (2 cols on xl) -->
+            <div class="xl:col-span-2 bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Revenue vs. Operating Expenses</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Monthly cash inflow vs outflow in INR (₹ Lakhs)</p>
+                </div>
+                <div class="flex items-center gap-4">
+                  <!-- Legend -->
+                  <div class="flex items-center gap-3 text-xs font-medium">
+                    <span class="flex items-center gap-1.5 text-slate-700">
+                      <span class="w-2.5 h-2.5 rounded-xs bg-indigo-600"></span> Revenue
+                    </span>
+                    <span class="flex items-center gap-1.5 text-slate-700">
+                      <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span> Expenses
+                    </span>
+                  </div>
+                  <!-- Timeframe Toggle -->
+                  <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                    <button id="btn-chart-6m" onclick="setChartTimeframe('6m')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition-all">6 Months</button>
+                    <button id="btn-chart-1y" onclick="setChartTimeframe('1y')" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">1 Year</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Chart Container -->
+              <div id="revenue-chart-container" class="relative w-full h-64 pt-6 pb-2">
+                <!-- Rendered dynamically via JS -->
+              </div>
+
+              <!-- Chart Summary Footer -->
+              <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-3 gap-4 text-center sm:text-left">
+                <div>
+                  <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Period Revenue</span>
+                  <div id="chart-period-rev" class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">₹0</div>
+                </div>
+                <div>
+                  <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Period Expenses</span>
+                  <div id="chart-period-exp" class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">₹0</div>
+                </div>
+                <div>
+                  <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Net Operating Margin</span>
+                  <div id="chart-period-margin" class="text-sm font-bold text-emerald-600 tabular-nums mt-0.5">0%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Activity & Pending Approvals Feed (1 col on xl) -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-2xs flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Approval Queue & Activity</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Actionable PO & expense sign-offs</p>
+                </div>
+                <span id="pending-approvals-counter" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">0 Pending</span>
+              </div>
+
+              <div id="approvals-feed" class="flex-1 space-y-3 overflow-y-auto max-h-[340px] pr-1">
+                <!-- Rendered dynamically via JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             2. INVENTORY & WAREHOUSE MODULE
+        ========================================================== -->
+        <section id="view-inventory" class="module-view hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Inventory & Warehouse Management</h1>
+              <p class="text-sm text-slate-500 mt-0.5">Track SKU levels across Indian distribution hubs and adjust stock in real time.</p>
+            </div>
+            <button onclick="openModal('modal-stock-item')" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Stock Item
+            </button>
+          </div>
+
+          <!-- Filter & Search Toolbar -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            <div class="relative flex-1 max-w-md">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="inv-search" type="text" placeholder="Filter by SKU, item name, or warehouse..." oninput="renderInventory()" class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="inv-category-filter" onchange="renderInventory()" class="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-indigo-500">
+                <option value="ALL">All Categories</option>
+                <option value="Industrial IoT">Industrial IoT</option>
+                <option value="Networking">Networking</option>
+                <option value="Power Systems">Power Systems</option>
+                <option value="Packaging & Logistics">Packaging & Logistics</option>
+                <option value="Raw Materials">Raw Materials</option>
+              </select>
+              <select id="inv-status-filter" onchange="renderInventory()" class="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-indigo-500">
+                <option value="ALL">All Stock Statuses</option>
+                <option value="In Stock">In Stock</option>
+                <option value="Low Stock">Low Stock</option>
+                <option value="Out of Stock">Out of Stock</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Inventory Table -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">SKU</th>
+                    <th class="py-3.5 px-4">Item Name</th>
+                    <th class="py-3.5 px-4">Category</th>
+                    <th class="py-3.5 px-4">Warehouse Hub</th>
+                    <th class="py-3.5 px-4 text-right">Unit Price (₹)</th>
+                    <th class="py-3.5 px-4 text-center">Stock Qty</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-4 text-right">Quick Adjust</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             3. SALES & ORDERS MODULE
+        ========================================================== -->
+        <section id="view-sales" class="module-view hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Sales & Customer Orders</h1>
+              <p class="text-sm text-slate-500 mt-0.5">Manage B2B order pipelines, GST invoicing status, and dispatch fulfillment.</p>
+            </div>
+            <button onclick="openModal('modal-sales-order')" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i> Create Sales Order
+            </button>
+          </div>
+
+          <!-- Sales Summary Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex items-center justify-between">
+              <div>
+                <span class="text-xs font-medium text-slate-500">Total Order Book</span>
+                <div id="sales-stat-total" class="text-xl font-bold text-slate-900 tabular-nums mt-1">₹0</div>
+              </div>
+              <span class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex items-center justify-between">
+              <div>
+                <span class="text-xs font-medium text-slate-500">Collected (Paid)</span>
+                <div id="sales-stat-paid" class="text-xl font-bold text-emerald-600 tabular-nums mt-1">₹0</div>
+              </div>
+              <span class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex items-center justify-between">
+              <div>
+                <span class="text-xs font-medium text-slate-500">Pending / Overdue Receivables</span>
+                <div id="sales-stat-pending" class="text-xl font-bold text-amber-600 tabular-nums mt-1">₹0</div>
+              </div>
+              <span class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </span>
+            </div>
+          </div>
+
+          <!-- Orders Table -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
+              <span class="text-xs font-semibold text-slate-700">Customer Sales Register</span>
+              <select id="sales-payment-filter" onchange="renderSales()" class="px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700">
+                <option value="ALL">All Payment Statuses</option>
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+                <option value="Overdue">Overdue</option>
+              </select>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Order ID</th>
+                    <th class="py-3.5 px-4">Customer Enterprise</th>
+                    <th class="py-3.5 px-4">Order Date</th>
+                    <th class="py-3.5 px-4 text-center">Items</th>
+                    <th class="py-3.5 px-4 text-right">Total Amount (₹)</th>
+                    <th class="py-3.5 px-4">Payment Status</th>
+                    <th class="py-3.5 px-4">Fulfillment (Inline Update)</th>
+                  </tr>
+                </thead>
+                <tbody id="sales-table-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             4. PROCUREMENT & VENDORS MODULE
+        ========================================================== -->
+        <section id="view-procurement" class="module-view hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Procurement & Vendor Management</h1>
+              <p class="text-sm text-slate-500 mt-0.5">Issue purchase orders, track supplier deliveries, and auto-replenish warehouse stock upon receipt.</p>
+            </div>
+            <button onclick="openModal('modal-po')" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition-colors">
+              <i data-lucide="file-plus-2" class="w-4 h-4"></i> Raise Purchase Order
+            </button>
+          </div>
+
+          <!-- Purchase Orders Table -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+              <span class="text-xs font-semibold text-slate-700">Purchase Orders & Goods Receipt (GRN)</span>
+              <span class="text-xs text-slate-500">Marking a PO as <strong class="text-emerald-700">Received</strong> replenishes inventory & records payable</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">PO Number</th>
+                    <th class="py-3.5 px-4">Vendor Name</th>
+                    <th class="py-3.5 px-4">Category / Linked SKU</th>
+                    <th class="py-3.5 px-4">Expected Delivery</th>
+                    <th class="py-3.5 px-4 text-right">Amount (₹)</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="po-table-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Empaneled Vendors Directory Cards -->
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">Empaneled Tier-1 Vendors</h2>
+            <div id="vendors-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             5. HR & PAYROLL MODULE
+        ========================================================== -->
+        <section id="view-hr" class="module-view hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">HR & Monthly Payroll</h1>
+              <p class="text-sm text-slate-500 mt-0.5">Employee directory, attendance metrics, and automated salary disbursement with ledger posting.</p>
+            </div>
+            <button id="btn-run-payroll" onclick="runMonthlyPayroll()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition-colors">
+              <i data-lucide="banknote" class="w-4 h-4"></i> Run Monthly Payroll (Dec 2026)
+            </button>
+          </div>
+
+          <!-- HR KPI Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+              <span class="text-xs font-medium text-slate-500">Total Monthly Payroll Outlay</span>
+              <div id="hr-stat-total-salary" class="text-xl font-bold text-slate-900 tabular-nums mt-1">₹0</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+              <span class="text-xs font-medium text-slate-500">Pending Disbursement</span>
+              <div id="hr-stat-pending-salary" class="text-xl font-bold text-amber-600 tabular-nums mt-1">₹0</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+              <span class="text-xs font-medium text-slate-500">Disbursed This Cycle</span>
+              <div id="hr-stat-paid-salary" class="text-xl font-bold text-emerald-600 tabular-nums mt-1">₹0</div>
+            </div>
+          </div>
+
+          <!-- Employee Directory Table -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Emp ID</th>
+                    <th class="py-3.5 px-4">Employee Name</th>
+                    <th class="py-3.5 px-4">Department</th>
+                    <th class="py-3.5 px-4">Designation</th>
+                    <th class="py-3.5 px-4">Attendance %</th>
+                    <th class="py-3.5 px-4 text-right">Monthly CTC (₹)</th>
+                    <th class="py-3.5 px-4">Payroll Status</th>
+                  </tr>
+                </thead>
+                <tbody id="hr-table-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             6. FINANCE & ACCOUNTING MODULE
+        ========================================================== -->
+        <section id="view-finance" class="module-view hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Finance & General Ledger</h1>
+              <p class="text-sm text-slate-500 mt-0.5">Double-entry cash flow tracking, accounts receivable/payable, and journal entries in INR.</p>
+            </div>
+            <button onclick="openModal('modal-ledger-entry')" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i> Record Entry
+            </button>
+          </div>
+
+          <!-- 3 Cash Flow Summary Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Accounts Receivable</span>
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div id="fin-ar" class="text-2xl font-bold text-slate-900 tabular-nums mt-2">₹0</div>
+              <p class="text-xs text-slate-500 mt-1">Unpaid & overdue customer invoices</p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Accounts Payable</span>
+                <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div id="fin-ap" class="text-2xl font-bold text-slate-900 tabular-nums mt-2">₹0</div>
+              <p class="text-xs text-slate-500 mt-1">Open vendor commitments & approved POs</p>
+            </div>
+
+            <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-5 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Net Cash Balance</span>
+                <span class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
+                  <i data-lucide="landmark" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div id="fin-cash-balance" class="text-2xl font-bold text-white tabular-nums mt-2">₹0</div>
+              <p class="text-xs text-slate-400 mt-1">HDFC Corporate Current A/c •••• 8841</p>
+            </div>
+          </div>
+
+          <!-- General Ledger Table -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
+              <span class="text-xs font-semibold text-slate-700">General Ledger & Cash Book</span>
+              <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5">
+                <button onclick="setLedgerFilter('ALL')" id="ledger-filter-all" class="px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs">All</button>
+                <button onclick="setLedgerFilter('Credit')" id="ledger-filter-credit" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">Credits (+)</button>
+                <button onclick="setLedgerFilter('Debit')" id="ledger-filter-debit" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">Debits (-)</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Date</th>
+                    <th class="py-3.5 px-4">Transaction ID</th>
+                    <th class="py-3.5 px-4">Description</th>
+                    <th class="py-3.5 px-4">Category</th>
+                    <th class="py-3.5 px-4">Type</th>
+                    <th class="py-3.5 px-4 text-right">Amount (₹)</th>
+                  </tr>
+                </thead>
+                <tbody id="ledger-table-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODALS (No browser alert() or confirm() used anywhere)
+  ========================================================== -->
+
+  <!-- 1. Add Stock Item Modal -->
+  <div id="modal-stock-item" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add New Stock Item</h3>
+        <button onclick="closeModal('modal-stock-item')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleAddStockItem(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">SKU Code *</label>
+            <input required name="sku" type="text" placeholder="e.g., IOT-904" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 font-mono uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+            <select name="category" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500">
+              <option value="Industrial IoT">Industrial IoT</option>
+              <option value="Networking">Networking</option>
+              <option value="Power Systems">Power Systems</option>
+              <option value="Packaging & Logistics">Packaging & Logistics</option>
+              <option value="Raw Materials">Raw Materials</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Item Name *</label>
+          <input required name="name" type="text" placeholder="e.g., LoRaWAN Industrial Gateway" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Warehouse Location *</label>
+          <select name="warehouse" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500">
+            <option value="Bengaluru WH-01">Bengaluru WH-01 (Electronic City)</option>
+            <option value="Mumbai WH-02">Mumbai WH-02 (Bhiwandi Hub)</option>
+            <option value="Chennai WH-03">Chennai WH-03 (Sriperumbudur)</option>
+            <option value="Gurugram WH-04">Gurugram WH-04 (Manesar)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Initial Qty *</label>
+            <input required name="qty" type="number" min="0" value="25" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Unit Price (₹) *</label>
+            <input required name="price" type="number" min="1" step="0.01" placeholder="14500" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-stock-item')" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Save SKU to Inventory</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Create Sales Order Modal -->
+  <div id="modal-sales-order" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Create New Sales Order</h3>
+        <button onclick="closeModal('modal-sales-order')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleCreateSalesOrder(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Enterprise Name *</label>
+          <input required name="customer" type="text" placeholder="e.g., Bharat Forge Automation Ltd." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Items Count *</label>
+            <input required name="itemsCount" type="number" min="1" value="12" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Order Value (₹ Incl. GST) *</label>
+            <input required name="amount" type="number" min="500" step="1" placeholder="245000" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Status</label>
+            <select name="paymentStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500">
+              <option value="Paid">Paid (RTGS/NEFT)</option>
+              <option value="Pending" selected>Pending (Net 30)</option>
+              <option value="Overdue">Overdue</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Fulfillment Status</label>
+            <select name="fulfillmentStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500">
+              <option value="Processing">Processing</option>
+              <option value="Dispatched">Dispatched</option>
+              <option value="Delivered">Delivered</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-sales-order')" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Create Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Raise Purchase Order Modal -->
+  <div id="modal-po" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Raise Purchase Order (PO)</h3>
+        <button onclick="closeModal('modal-po')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleCreatePO(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Select Empaneled Vendor *</label>
+          <select name="vendor" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500">
+            <option value="L&T Switchgear & Controls">L&T Switchgear & Controls (Mumbai)</option>
+            <option value="Havells Industrial Solutions">Havells Industrial Solutions (Noida)</option>
+            <option value="Tata Autocomp Systems">Tata Autocomp Systems (Pune)</option>
+            <option value="Syrma SGS Electronics">Syrma SGS Electronics (Chennai)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Replenish Inventory SKU (Optional)</label>
+          <select id="po-sku-select" name="linkedSku" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500">
+            <!-- Populated dynamically with inventory SKUs -->
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Replenish Qty (Units)</label>
+            <input name="restockQty" type="number" min="1" value="20" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Total PO Value (₹) *</label>
+            <input required name="amount" type="number" min="1000" placeholder="185000" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Expected Delivery Date *</label>
+          <input required name="deliveryDate" type="date" value="2026-12-18" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-po')" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Submit PO for Approval</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Record Ledger Entry Modal -->
+  <div id="modal-ledger-entry" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Record General Ledger Entry</h3>
+        <button onclick="closeModal('modal-ledger-entry')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleRecordLedgerEntry(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Transaction Description *</label>
+          <input required name="description" type="text" placeholder="e.g., Q3 AWS Cloud & Server Hosting" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Entry Type *</label>
+            <select name="type" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500">
+              <option value="Credit">Credit (Inflow +)</option>
+              <option value="Debit">Debit (Outflow -)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹) *</label>
+            <input required name="amount" type="number" min="1" placeholder="75000" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Account Category *</label>
+          <select name="category" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500">
+            <option value="Sales Revenue">Sales Revenue</option>
+            <option value="Procurement & COGS">Procurement & COGS</option>
+            <option value="Payroll & Benefits">Payroll & Benefits</option>
+            <option value="IT & Infrastructure">IT & Infrastructure</option>
+            <option value="Tax & GST Compliance">Tax & GST Compliance</option>
+          </select>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-ledger-entry')" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Post to Ledger</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Custom Reset Confirmation Modal (Replaces confirm()) -->
+  <div id="modal-reset-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-6 space-y-4">
+      <div class="w-11 h-11 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Reset All Demo Data?</h3>
+        <p class="text-xs text-slate-500 mt-1 leading-relaxed">This will restore default Indian enterprise records across Inventory, Sales Orders, Purchase Orders, Payroll, and the General Ledger.</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-reset-confirm')" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Keep Current Data</button>
+        <button onclick="confirmResetDemoData()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700">Yes, Reset Portal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- =========================================================
+       APPLICATION STATE & INTERACTIVE LOGIC
+  ========================================================== -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. DEFAULT INDIAN ENTERPRISE DATASET
+    // ---------------------------------------------------------
+    const getInitialData = () => ({
+      activeTab: 'dashboard',
+      chartTimeframe: '6m',
+      ledgerFilter: 'ALL',
+      baseCashBalance: 4850000, // ₹48,50,000 opening bank balance
+
+      revenueSeries: {
+        '6m': [
+          { label: 'Jul 26', revenue: 38.5, expenses: 24.2 },
+          { label: 'Aug 26', revenue: 42.0, expenses: 26.8 },
+          { label: 'Sep 26', revenue: 46.8, expenses: 28.5 },
+          { label: 'Oct 26', revenue: 51.2, expenses: 31.0 },
+          { label: 'Nov 26', revenue: 49.4, expenses: 29.6 },
+          { label: 'Dec 26', revenue: 56.5, expenses: 32.1 }
+        ],
+        '1y': [
+          { label: 'Jan', revenue: 29.0, expenses: 20.1 },
+          { label: 'Feb', revenue: 31.4, expenses: 21.0 },
+          { label: 'Mar', revenue: 39.8, expenses: 25.4 },
+          { label: 'Apr', revenue: 33.2, expenses: 22.8 },
+          { label: 'May', revenue: 35.6, expenses: 23.5 },
+          { label: 'Jun', revenue: 37.9, expenses: 24.0 },
+          { label: 'Jul', revenue: 38.5, expenses: 24.2 },
+          { label: 'Aug', revenue: 42.0, expenses: 26.8 },
+          { label: 'Sep', revenue: 46.8, expenses: 28.5 },
+          { label: 'Oct', revenue: 51.2, expenses: 31.0 },
+          { label: 'Nov', revenue: 49.4, expenses: 29.6 },
+          { label: 'Dec', revenue: 56.5, expenses: 32.1 }
+        ]
+      },
+
+      inventory: [
+        { sku: 'IOT-101', name: 'Edge Modbus Telemetry Gateway', category: 'Industrial IoT', warehouse: 'Bengaluru WH-01', qty: 64, price: 18500 },
+        { sku: 'NET-204', name: 'Managed L3 Industrial Switch 24P', category: 'Networking', warehouse: 'Mumbai WH-02', qty: 8, price: 32000 },
+        { sku: 'PWR-309', name: '3-Phase Online UPS Module 10kVA', category: 'Power Systems', warehouse: 'Chennai WH-03', qty: 19, price: 68000 },
+        { sku: 'PKG-412', name: 'Anti-Static ESD Crate (Pack of 50)', category: 'Packaging & Logistics', warehouse: 'Gurugram WH-04', qty: 0, price: 7400 },
+        { sku: 'RAW-518', name: 'Copper Busbar Assembly Grade-A', category: 'Raw Materials', warehouse: 'Bengaluru WH-01', qty: 140, price: 4200 },
+        { sku: 'IOT-115', name: 'Ultrasonic Flow Meter Sensor', category: 'Industrial IoT', warehouse: 'Mumbai WH-02', qty: 6, price: 24500 }
+      ],
+
+      salesOrders: [
+        { id: 'SO-2026-884', customer: 'Kirloskar Pneumatic Co. Ltd.', date: '2026-12-02', itemsCount: 18, amount: 645000, paymentStatus: 'Paid', fulfillmentStatus: 'Delivered' },
+        { id: 'SO-2026-885', customer: 'Mahindra Logistics Hub Pune', date: '2026-12-01', itemsCount: 30, amount: 920000, paymentStatus: 'Pending', fulfillmentStatus: 'Dispatched' },
+        { id: 'SO-2026-886', customer: 'Titan Precision Engineering', date: '2026-11-29', itemsCount: 10, amount: 380000, paymentStatus: 'Paid', fulfillmentStatus: 'Delivered' },
+        { id: 'SO-2026-887', customer: 'Zomato Hyperpure ColdChain', date: '2026-11-26', itemsCount: 24, amount: 715000, paymentStatus: 'Overdue', fulfillmentStatus: 'Delivered' },
+        { id: 'SO-2026-888', customer: 'Ather Energy Manufacturing', date: '2026-12-03', itemsCount: 14, amount: 512000, paymentStatus: 'Pending', fulfillmentStatus: 'Processing' },
+        { id: 'SO-2026-889', customer: 'TVS Supply Chain Solutions', date: '2026-12-03', itemsCount: 9, amount: 294000, paymentStatus: 'Paid', fulfillmentStatus: 'Processing' }
+      ],
+
+      purchaseOrders: [
+        { poNumber: 'PO-9041', vendor: 'L&T Switchgear & Controls', category: 'Power Systems', linkedSku: 'PWR-309', restockQty: 10, deliveryDate: '2026-12-10', amount: 480000, status: 'Approved' },
+        { poNumber: 'PO-9042', vendor: 'Syrma SGS Electronics', category: 'Industrial IoT', linkedSku: 'IOT-115', restockQty: 25, deliveryDate: '2026-12-12', amount: 395000, status: 'Pending Approval' },
+        { poNumber: 'PO-9043', vendor: 'Havells Industrial Solutions', category: 'Networking', linkedSku: 'NET-204', restockQty: 15, deliveryDate: '2026-12-14', amount: 340000, status: 'Pending Approval' },
+        { poNumber: 'PO-9039', vendor: 'Tata Autocomp Systems', category: 'Raw Materials', linkedSku: 'RAW-518', restockQty: 50, deliveryDate: '2026-11-28', amount: 175000, status: 'Received' }
+      ],
+
+      vendors: [
+        { name: 'L&T Switchgear & Controls', city: 'Mumbai, MH', category: 'Power Systems', rating: '4.9 ★', gstin: '27AAACL0140P1Z8' },
+        { name: 'Havells Industrial Solutions', city: 'Noida, UP', category: 'Networking & Cables', rating: '4.8 ★', gstin: '09AAACH0351E1Z2' },
+        { name: 'Tata Autocomp Systems', city: 'Pune, MH', category: 'Raw Materials', rating: '4.7 ★', gstin: '27AAACT2727Q1Z4' },
+        { name: 'Syrma SGS Electronics', city: 'Chennai, TN', category: 'Industrial IoT', rating: '4.9 ★', gstin: '33AABCS8192K1Z1' }
+      ],
+
+      employees: [
+        { id: 'EMP-101', name: 'Ananya Deshmukh', department: 'Supply Chain', role: 'Lead Logistics Planner', attendance: 98.5, salary: 115000, payrollStatus: 'Pending' },
+        { id: 'EMP-102', name: 'Rohan Kulkarni', department: 'Warehouse Ops', role: 'Hub Operations Manager', attendance: 96.0, salary: 105000, payrollStatus: 'Pending' },
+        { id: 'EMP-103', name: 'Meenakshi Sundaram', department: 'Finance & Tax', role: 'Senior Chartered Accountant', attendance: 99.0, salary: 142000, payrollStatus: 'Pending' },
+        { id: 'EMP-104', name: 'Vikramaditya Nair', department: 'Enterprise Sales', role: 'Key Accounts Director', attendance: 94.5, salary: 158000, payrollStatus: 'Pending' },
+        { id: 'EMP-105', name: 'Siddharth Malhotra', department: 'Procurement', role: 'Vendor Sourcing Specialist', attendance: 95.0, salary: 88000, payrollStatus: 'Pending' },
+        { id: 'EMP-106', name: 'Priyanka Chatterjee', department: 'Engineering & QA', role: 'Embedded Systems Lead', attendance: 97.5, salary: 135000, payrollStatus: 'Pending' }
+      ],
+
+      ledger: [
+        { date: '2026-12-03', txId: 'TXN-77105', description: 'Invoice Settlement — TVS Supply Chain Solutions', category: 'Sales Revenue', type: 'Credit', amount: 294000 },
+        { date: '2026-12-02', txId: 'TXN-77104', description: 'Invoice Settlement — Kirloskar Pneumatic Co. Ltd.', category: 'Sales Revenue', type: 'Credit', amount: 645000 },
+        { date: '2026-11-30', txId: 'TXN-77103', description: 'GRN Vendor Payment — Tata Autocomp Systems', category: 'Procurement & COGS', type: 'Debit', amount: 175000 },
+        { date: '2026-11-29', txId: 'TXN-77102', description: 'Invoice Settlement — Titan Precision Engineering', category: 'Sales Revenue', type: 'Credit', amount: 380000 },
+        { date: '2026-11-25', txId: 'TXN-77101', description: 'GST GSTR-3B Monthly Tax Challan', category: 'Tax & GST Compliance', type: 'Debit', amount: 218000 }
+      ],
+
+      notifications: [
+        { id: 1, title: 'PO-9042 Awaiting Approval', desc: 'Syrma SGS Electronics (₹3,95,000) needs sign-off.', time: '12m ago', unread: true },
+        { id: 2, title: 'Out of Stock Alert: PKG-412', desc: 'Anti-Static ESD Crate is at 0 units in Gurugram WH-04.', time: '1h ago', unread: true },
+        { id: 3, title: 'Overdue Invoice Reminder', desc: 'SO-2026-887 (Zomato Hyperpure) ₹7,15,000 is past due.', time: '3h ago', unread: false }
+      ]
+    });
+
+    let state = getInitialData();
+
+    // ---------------------------------------------------------
+    // 2. CURRENCY & FORMATTING HELPERS (INR ₹)
+    // ---------------------------------------------------------
+    function formatINR(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
+
+    function formatCompactINR(num) {
+      const val = Number(num || 0);
+      if (val >= 10000000) return '₹' + (val / 10000000).toFixed(2) + ' Cr';
+      if (val >= 100000) return '₹' + (val / 100000).toFixed(2) + ' L';
+      return formatINR(val);
+    }
+
+    function getStockStatus(qty) {
+      if (qty <= 0) return { label: 'Out of Stock', badge: 'bg-rose-50 text-rose-700 border-rose-200' };
+      if (qty <= 10) return { label: 'Low Stock', badge: 'bg-amber-50 text-amber-700 border-amber-200' };
+      return { label: 'In Stock', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+    }
+
+    // ---------------------------------------------------------
+    // 3. NAVIGATION & SIDEBAR CONTROLS
+    // ---------------------------------------------------------
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+
+      // Update active nav styling
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const isTarget = btn.getAttribute('data-tab') === tabId;
+        if (isTarget) {
+          btn.className = 'nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm';
+        } else {
+          btn.className = 'nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/70 transition-all';
+        }
+      });
+
+      // Toggle visible section
+      document.querySelectorAll('.module-view').forEach(sec => sec.classList.add('hidden'));
+      const activeSection = document.getElementById(`view-${tabId}`);
+      if (activeSection) activeSection.classList.remove('hidden');
+
+      // Close mobile drawer if open
+      toggleMobileSidebar(false);
+      refreshAll();
+    }
+
+    let isSidebarCollapsed = false;
+    function toggleDesktopSidebar() {
+      isSidebarCollapsed = !isSidebarCollapsed;
+      const sidebar = document.getElementById('sidebar');
+      const labels = document.querySelectorAll('.sidebar-label');
+      const icon = document.getElementById('collapse-icon');
+
+      if (isSidebarCollapsed) {
+        sidebar.classList.remove('w-64');
+        sidebar.classList.add('w-20');
+        labels.forEach(el => el.classList.add('hidden'));
+        icon.setAttribute('data-lucide', 'panel-left-open');
+      } else {
+        sidebar.classList.remove('w-20');
+        sidebar.classList.add('w-64');
+        labels.forEach(el => el.classList.remove('hidden'));
+        icon.setAttribute('data-lucide', 'panel-left-close');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 4. HEADER DROPDOWNS & GLOBAL LIVE SEARCH
+    // ---------------------------------------------------------
+    function toggleDropdown(id) {
+      const target = document.getElementById(id);
+      const isHidden = target.classList.contains('hidden');
+      document.getElementById('company-dropdown').classList.add('hidden');
+      document.getElementById('notifications-dropdown').classList.add('hidden');
+      if (isHidden) target.classList.remove('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#company-dropdown') && !e.target.closest('button[onclick*="company-dropdown"]')) {
+        document.getElementById('company-dropdown').classList.add('hidden');
+      }
+      if (!e.target.closest('#notifications-dropdown') && !e.target.closest('button[onclick*="notifications-dropdown"]')) {
+        document.getElementById('notifications-dropdown').classList.add('hidden');
+      }
+      if (!e.target.closest('#global-search-input') && !e.target.closest('#global-search-results')) {
+        document.getElementById('global-search-results').classList.add('hidden');
+      }
+    });
+
+    function selectCompany(name, branch, initials) {
+      document.getElementById('selected-company-name').textContent = name;
+      document.getElementById('selected-company-branch').textContent = branch;
+      document.getElementById('company-avatar').textContent = initials;
+      document.getElementById('company-dropdown').classList.add('hidden');
+      showToast(`Switched active entity to ${name}`, 'info');
+    }
+
+    function handleGlobalSearch(query) {
+      const q = query.trim().toLowerCase();
+      const resultsBox = document.getElementById('global-search-results');
+      const clearBtn = document.getElementById('clear-global-search');
+
+      if (!q) {
+        resultsBox.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+      clearBtn.classList.remove('hidden');
+
+      const matches = [];
+
+      state.inventory.forEach(item => {
+        if (item.sku.toLowerCase().includes(q) || item.name.toLowerCase().includes(q) || item.warehouse.toLowerCase().includes(q)) {
+          matches.push({ module: 'Inventory', tab: 'inventory', title: `${item.sku} — ${item.name}`, sub: `${item.qty} units • ${item.warehouse}` });
+        }
+      });
+
+      state.salesOrders.forEach(so => {
+        if (so.id.toLowerCase().includes(q) || so.customer.toLowerCase().includes(q)) {
+          matches.push({ module: 'Sales', tab: 'sales', title: `${so.id} — ${so.customer}`, sub: `${formatINR(so.amount)} • ${so.paymentStatus}` });
+        }
+      });
+
+      state.purchaseOrders.forEach(po => {
+        if (po.poNumber.toLowerCase().includes(q) || po.vendor.toLowerCase().includes(q)) {
+          matches.push({ module: 'Procurement', tab: 'procurement', title: `${po.poNumber} — ${po.vendor}`, sub: `${formatINR(po.amount)} • ${po.status}` });
+        }
+      });
+
+      state.employees.forEach(emp => {
+        if (emp.id.toLowerCase().includes(q) || emp.name.toLowerCase().includes(q) || emp.department.toLowerCase().includes(q)) {
+          matches.push({ module: 'HR & Payroll', tab: 'hr', title: `${emp.name} (${emp.id})`, sub: `${emp.role} • ${emp.department}` });
+        }
+      });
+
+      state.ledger.forEach(tx => {
+        if (tx.txId.toLowerCase().includes(q) || tx.description.toLowerCase().includes(q)) {
+          matches.push({ module: 'Finance', tab: 'finance', title: `${tx.txId} — ${tx.description}`, sub: `${tx.type} • ${formatINR(tx.amount)}` });
+        }
+      });
+
+      if (matches.length === 0) {
+        resultsBox.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center">No records matching "<strong>${query}</strong>" across modules.</div>`;
+      } else {
+        resultsBox.innerHTML = matches.slice(0, 8).map(m => `
+          <button onclick="navigateFromSearch('${m.tab}')" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center justify-between gap-3 transition-colors">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-800 truncate">${m.title}</div>
+              <div class="text-[11px] text-slate-500 truncate">${m.sub}</div>
+            </div>
+            <span class="shrink-0 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">${m.module}</span>
+          </button>
+        `).join('');
+      }
+      resultsBox.classList.remove('hidden');
+    }
+
+    function navigateFromSearch(tab) {
+      document.getElementById('global-search-results').classList.add('hidden');
+      switchTab(tab);
+    }
+
+    function clearGlobalSearch() {
+      const input = document.getElementById('global-search-input');
+      input.value = '';
+      handleGlobalSearch('');
+    }
+
+    function renderNotifications() {
+      const list = document.getElementById('notifications-list');
+      const dot = document.getElementById('notif-dot');
+      const hasUnread = state.notifications.some(n => n.unread);
+      dot.classList.toggle('hidden', !hasUnread);
+
+      list.innerHTML = state.notifications.map(n => `
+        <div class="p-3.5 ${n.unread ? 'bg-indigo-50/40' : 'bg-white'} hover:bg-slate-50 transition-colors">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-800">${n.title}</span>
+            <span class="text-[10px] text-slate-400 shrink-0">${n.time}</span>
+          </div>
+          <p class="text-xs text-slate-600 mt-0.5">${n.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function markAllNotificationsRead() {
+      state.notifications.forEach(n => n.unread = false);
+      renderNotifications();
+      showToast('All notifications marked as read', 'info');
+    }
+
+    // ---------------------------------------------------------
+    // 5. DASHBOARD: KPIs, REVENUE CHART & APPROVALS FEED
+    // ---------------------------------------------------------
+    function renderDashboard() {
+      // Calculate live KPIs from underlying state
+      const salesRevenue = state.salesOrders.reduce((sum, o) => sum + o.amount, 0);
+      const totalRevenueYTD = 24850000 + salesRevenue; // Base YTD + active order book
+      document.getElementById('kpi-total-revenue').textContent = formatCompactINR(totalRevenueYTD);
+
+      const activePOs = state.purchaseOrders.filter(p => p.status !== 'Received');
+      const pendingPOs = state.purchaseOrders.filter(p => p.status === 'Pending Approval');
+      const committedPOVal = activePOs.reduce((sum, p) => sum + p.amount, 0);
+      document.getElementById('kpi-active-pos').textContent = activePOs.length;
+      document.getElementById('kpi-po-value').textContent = `(${formatCompactINR(committedPOVal)} committed)`;
+      document.getElementById('kpi-pending-po-badge').textContent = `${pendingPOs.length} pending approval`;
+
+      const invValuation = state.inventory.reduce((sum, item) => sum + (item.qty * item.price), 0);
+      const lowOrOutCount = state.inventory.filter(i => i.qty <= 10).length;
+      document.getElementById('kpi-inventory-val').textContent = formatCompactINR(invValuation);
+      document.getElementById('kpi-sku-count').textContent = `${state.inventory.length} SKUs`;
+      document.getElementById('kpi-low-stock-text').textContent = `${lowOrOutCount} low/out of stock`;
+
+      // Update sidebar badges
+      document.getElementById('nav-badge-lowstock').textContent = lowOrOutCount;
+      document.getElementById('nav-badge-orders').textContent = state.salesOrders.length;
+      document.getElementById('nav-badge-po').textContent = pendingPOs.length;
+
+      // Workforce KPI
+      const avgAtt = (state.employees.reduce((s, e) => s + e.attendance, 0) / state.employees.length).toFixed(1);
+      const pendingPayroll = state.employees.filter(e => e.payrollStatus === 'Pending').length;
+      document.getElementById('kpi-active-employees').textContent = state.employees.length;
+      document.getElementById('kpi-avg-attendance').textContent = `${avgAtt}% avg attendance`;
+      const payrollBadge = document.getElementById('kpi-payroll-status');
+      if (pendingPayroll === 0) {
+        payrollBadge.textContent = 'Payroll Disbursed';
+        payrollBadge.className = 'inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md';
+      } else {
+        payrollBadge.textContent = `${pendingPayroll} Payroll Pending`;
+        payrollBadge.className = 'inline-flex items-center gap-1 font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded-md';
+      }
+
+      renderRevenueChart();
+      renderApprovalsFeed();
+    }
+
+    function setChartTimeframe(tf) {
+      state.chartTimeframe = tf;
+      const btn6m = document.getElementById('btn-chart-6m');
+      const btn1y = document.getElementById('btn-chart-1y');
+      if (tf === '6m') {
+        btn6m.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition-all';
+        btn1y.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      } else {
+        btn1y.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition-all';
+        btn6m.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      }
+      renderRevenueChart();
+    }
+
+    function renderRevenueChart() {
+      const data = state.revenueSeries[state.chartTimeframe];
+      const maxVal = Math.max(...data.map(d => Math.max(d.revenue, d.expenses))) * 1.15;
+      const container = document.getElementById('revenue-chart-container');
+
+      const totalRev = data.reduce((s, d) => s + d.revenue, 0);
+      const totalExp = data.reduce((s, d) => s + d.expenses, 0);
+      const margin = (((totalRev - totalExp) / totalRev) * 100).toFixed(1);
+
+      document.getElementById('chart-period-rev').textContent = `₹${totalRev.toFixed(1)} Lakhs`;
+      document.getElementById('chart-period-exp').textContent = `₹${totalExp.toFixed(1)} Lakhs`;
+      document.getElementById('chart-period-margin').textContent = `${margin}%`;
+
+      container.innerHTML = `
+        <div class="w-full h-full flex items-end justify-between gap-2 sm:gap-3 pt-4 border-b border-slate-200 relative">
+          <!-- Horizontal subtle guide lines -->
+          <div class="absolute inset-x-0 top-0 border-t border-dashed border-slate-100 pointer-events-none"></div>
+          <div class="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-100 pointer-events-none"></div>
+
+          ${data.map(d => {
+            const revHeight = Math.round((d.revenue / maxVal) * 100);
+            const expHeight = Math.round((d.expenses / maxVal) * 100);
+            return `
+              <div class="flex-1 h-full flex flex-col justify-end items-center group relative">
+                <!-- Hover Tooltip -->
+                <div class="opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none absolute -top-11 z-10 bg-slate-900 text-white text-[10px] rounded-lg px-2 py-1 shadow-lg whitespace-nowrap">
+                  <div class="font-semibold">${d.label} 2026</div>
+                  <div class="text-indigo-300">Rev: ₹${d.revenue}L</div>
+                  <div class="text-emerald-300">Exp: ₹${d.expenses}L</div>
+                </div>
+                <!-- Bars Pair -->
+                <div class="w-full max-w-[38px] h-full flex items-end justify-center gap-1">
+                  <div style="height: ${revHeight}%" class="w-1/2 bg-indigo-600 hover:bg-indigo-500 rounded-t-sm transition-all duration-300"></div>
+                  <div style="height: ${expHeight}%" class="w-1/2 bg-emerald-500 hover:bg-emerald-400 rounded-t-sm transition-all duration-300"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="flex items-center justify-between gap-2 sm:gap-3 pt-2">
+          ${data.map(d => `<div class="flex-1 text-center text-[11px] font-medium text-slate-500 truncate">${d.label}</div>`).join('')}
+        </div>
+      `;
+    }
+
+    function renderApprovalsFeed() {
+      const feed = document.getElementById('approvals-feed');
+      const pendingPOs = state.purchaseOrders.filter(p => p.status === 'Pending Approval');
+      document.getElementById('pending-approvals-counter').textContent = `${pendingPOs.length} Pending`;
+
+      let html = '';
+
+      // Actionable Pending POs
+      pendingPOs.forEach(po => {
+        html += `
+          <div class="p-3.5 rounded-xl border border-amber-200/80 bg-amber-50/40 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PO Sign-off</span>
+                <h4 class="text-xs font-bold text-slate-900 mt-1">${po.poNumber} • ${po.vendor}</h4>
+                <p class="text-[11px] text-slate-600">${po.category} • Est. Delivery ${po.deliveryDate}</p>
+              </div>
+              <span class="text-xs font-bold text-slate-900 tabular-nums">${formatINR(po.amount)}</span>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button onclick="approvePO('${po.poNumber}')" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
+                Approve
+              </button>
+              <button onclick="rejectPO('${po.poNumber}')" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition-colors">
+                Reject
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      // Recent Ledger / System Activity items
+      state.ledger.slice(0, 4).forEach(tx => {
+        const isCredit = tx.type === 'Credit';
+        html += `
+          <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/60 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-800 truncate">${tx.description}</div>
+              <div class="text-[11px] text-slate-500">${tx.date} • ${tx.category}</div>
+            </div>
+            <span class="text-xs font-bold tabular-nums shrink-0 ${isCredit ? 'text-emerald-600' : 'text-slate-700'}">
+              ${isCredit ? '+' : '-'}${formatINR(tx.amount)}
+            </span>
+          </div>
+        `;
+      });
+
+      feed.innerHTML = html;
+    }
+
+    // ---------------------------------------------------------
+    // 6. INVENTORY & WAREHOUSE MODULE LOGIC
+    // ---------------------------------------------------------
+    function renderInventory() {
+      const search = (document.getElementById('inv-search')?.value || '').toLowerCase();
+      const catFilter = document.getElementById('inv-category-filter')?.value || 'ALL';
+      const statusFilter = document.getElementById('inv-status-filter')?.value || 'ALL';
+      const tbody = document.getElementById('inventory-table-body');
+
+      const filtered = state.inventory.filter(item => {
+        const st = getStockStatus(item.qty).label;
+        const matchesText = item.sku.toLowerCase().includes(search) || item.name.toLowerCase().includes(search) || item.warehouse.toLowerCase().includes(search);
+        const matchesCat = catFilter === 'ALL' || item.category === catFilter;
+        const matchesStatus = statusFilter === 'ALL' || st === statusFilter;
+        return matchesText && matchesCat && matchesStatus;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-sm text-slate-500">No inventory SKUs match your current filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        const status = getStockStatus(item.qty);
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 font-mono text-xs font-semibold text-indigo-700">${item.sku}</td>
+            <td class="py-3.5 px-4 font-medium text-slate-900">${item.name}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${item.category}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${item.warehouse}</td>
+            <td class="py-3.5 px-4 text-right font-medium text-slate-800 tabular-nums">${formatINR(item.price)}</td>
+            <td class="py-3.5 px-4 text-center font-bold text-slate-900 tabular-nums">${item.qty}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${status.badge}">
+                ${status.label}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="adjustStock('${item.sku}', -1)" title="Decrease Stock" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 font-bold text-slate-700 transition-colors">-</button>
+                <button onclick="adjustStock('${item.sku}', 1)" title="Increase Stock" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 font-bold text-slate-700 transition-colors">+</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Sync PO modal SKU selector options
+      const poSkuSelect = document.getElementById('po-sku-select');
+      if (poSkuSelect) {
+        poSkuSelect.innerHTML = state.inventory.map(i => `<option value="${i.sku}">${i.sku} — ${i.name} (Current: ${i.qty})</option>`).join('');
+      }
+    }
+
+    function adjustStock(sku, delta) {
+      const item = state.inventory.find(i => i.sku === sku);
+      if (!item) return;
+      if (item.qty + delta < 0) {
+        showToast(`Cannot reduce ${sku} below 0 units`, 'error');
+        return;
+      }
+      item.qty += delta;
+      refreshAll();
+      showToast(`Updated ${sku} stock to ${item.qty} units`, 'info');
+    }
+
+    function handleAddStockItem(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const sku = fd.get('sku').trim().toUpperCase();
+
+      if (state.inventory.some(i => i.sku === sku)) {
+        showToast(`SKU ${sku} already exists in inventory`, 'error');
+        return;
+      }
+
+      state.inventory.unshift({
+        sku,
+        name: fd.get('name').trim(),
+        category: fd.get('category'),
+        warehouse: fd.get('warehouse'),
+        qty: parseInt(fd.get('qty'), 10) || 0,
+        price: parseFloat(fd.get('price')) || 0
+      });
+
+      e.target.reset();
+      closeModal('modal-stock-item');
+      refreshAll();
+      showToast(`Added ${sku} to warehouse inventory`, 'success');
+    }
+
+    // ---------------------------------------------------------
+    // 7. SALES & ORDERS MODULE LOGIC
+    // ---------------------------------------------------------
+    function renderSales() {
+      const payFilter = document.getElementById('sales-payment-filter')?.value || 'ALL';
+      const tbody = document.getElementById('sales-table-body');
+
+      const total = state.salesOrders.reduce((s, o) => s + o.amount, 0);
+      const paid = state.salesOrders.filter(o => o.paymentStatus === 'Paid').reduce((s, o) => s + o.amount, 0);
+      const pending = total - paid;
+
+      document.getElementById('sales-stat-total').textContent = formatINR(total);
+      document.getElementById('sales-stat-paid').textContent = formatINR(paid);
+      document.getElementById('sales-stat-pending').textContent = formatINR(pending);
+
+      const filtered = state.salesOrders.filter(o => payFilter === 'ALL' || o.paymentStatus === payFilter);
+
+      tbody.innerHTML = filtered.map(order => {
+        const payBadge = {
+          'Paid': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          'Pending': 'bg-amber-50 text-amber-700 border-amber-200',
+          'Overdue': 'bg-rose-50 text-rose-700 border-rose-200'
+        }[order.paymentStatus];
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 font-mono text-xs font-semibold text-indigo-700">${order.id}</td>
+            <td class="py-3.5 px-4 font-medium text-slate-900">${order.customer}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${order.date}</td>
+            <td class="py-3.5 px-4 text-center text-xs font-semibold text-slate-700">${order.itemsCount}</td>
+            <td class="py-3.5 px-4 text-right font-semibold text-slate-900 tabular-nums">${formatINR(order.amount)}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${payBadge}">
+                ${order.paymentStatus}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <select onchange="updateOrderFulfillment('${order.id}', this.value)" class="px-2.5 py-1 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:border-indigo-500">
+                <option value="Processing" ${order.fulfillmentStatus === 'Processing' ? 'selected' : ''}>Processing</option>
+                <option value="Dispatched" ${order.fulfillmentStatus === 'Dispatched' ? 'selected' : ''}>Dispatched</option>
+                <option value="Delivered" ${order.fulfillmentStatus === 'Delivered' ? 'selected' : ''}>Delivered</option>
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateOrderFulfillment(orderId, newStatus) {
+      const order = state.salesOrders.find(o => o.id === orderId);
+      if (order) {
+        order.fulfillmentStatus = newStatus;
+        showToast(`${orderId} fulfillment updated to ${newStatus}`, 'info');
+      }
+    }
+
+    function handleCreateSalesOrder(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const nextNum = 890 + state.salesOrders.length;
+      const newOrder = {
+        id: `SO-2026-${nextNum}`,
+        customer: fd.get('customer').trim(),
+        date: '2026-12-03',
+        itemsCount: parseInt(fd.get('itemsCount'), 10) || 1,
+        amount: parseFloat(fd.get('amount')) || 0,
+        paymentStatus: fd.get('paymentStatus'),
+        fulfillmentStatus: fd.get('fulfillmentStatus')
+      };
+
+      state.salesOrders.unshift(newOrder);
+
+      // If marked Paid immediately, post Credit entry to General Ledger
+      if (newOrder.paymentStatus === 'Paid') {
+        state.ledger.unshift({
+          date: '2026-12-03',
+          txId: `TXN-${Math.floor(77106 + Math.random() * 800)}`,
+          description: `Sales Order Settlement — ${newOrder.customer} (${newOrder.id})`,
+          category: 'Sales Revenue',
+          type: 'Credit',
+          amount: newOrder.amount
+        });
+      }
+
+      e.target.reset();
+      closeModal('modal-sales-order');
+      refreshAll();
+      showToast(`Created Sales Order ${newOrder.id}`, 'success');
+    }
+
+    // ---------------------------------------------------------
+    // 8. PROCUREMENT & VENDORS MODULE LOGIC
+    // ---------------------------------------------------------
+    function renderProcurement() {
+      const tbody = document.getElementById('po-table-body');
+      tbody.innerHTML = state.purchaseOrders.map(po => {
+        const statusBadge = {
+          'Approved': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+          'Pending Approval': 'bg-amber-50 text-amber-700 border-amber-200',
+          'Received': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          'Rejected': 'bg-rose-50 text-rose-700 border-rose-200'
+        }[po.status] || 'bg-slate-100 text-slate-700';
+
+        let actionButtons = `<span class="text-xs text-slate-400">Completed</span>`;
+        if (po.status === 'Pending Approval') {
+          actionButtons = `
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="approvePO('${po.poNumber}')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Approve</button>
+              <button onclick="receivePO('${po.poNumber}')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">Mark Received</button>
+            </div>
+          `;
+        } else if (po.status === 'Approved') {
+          actionButtons = `
+            <button onclick="receivePO('${po.poNumber}')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">
+              Mark Received (GRN)
+            </button>
+          `;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 font-mono text-xs font-semibold text-indigo-700">${po.poNumber}</td>
+            <td class="py-3.5 px-4 font-medium text-slate-900">${po.vendor}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${po.category} ${po.linkedSku ? `• <span class="font-mono font-semibold text-slate-700">${po.linkedSku} (+${po.restockQty})</span>` : ''}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${po.deliveryDate}</td>
+            <td class="py-3.5 px-4 text-right font-semibold text-slate-900 tabular-nums">${formatINR(po.amount)}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusBadge}">
+                ${po.status}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right">${actionButtons}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Render Vendor Directory Cards
+      const vendorsGrid = document.getElementById('vendors-grid');
+      vendorsGrid.innerHTML = state.vendors.map(v => `
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs hover:border-indigo-300 transition-colors">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-xs font-bold text-slate-900">${v.name}</h3>
+            <span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">${v.rating}</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">${v.category} • ${v.city}</p>
+          <p class="text-[11px] font-mono text-slate-400 mt-2">GSTIN: ${v.gstin}</p>
+        </div>
+      `).join('');
+    }
+
+    function approvePO(poNumber) {
+      const po = state.purchaseOrders.find(p => p.poNumber === poNumber);
+      if (!po) return;
+      po.status = 'Approved';
+      refreshAll();
+      showToast(`${poNumber} approved for procurement`, 'success');
+    }
+
+    function rejectPO(poNumber) {
+      const po = state.purchaseOrders.find(p => p.poNumber === poNumber);
+      if (!po) return;
+      po.status = 'Rejected';
+      refreshAll();
+      showToast(`${poNumber} rejected`, 'info');
+    }
+
+    function receivePO(poNumber) {
+      const po = state.purchaseOrders.find(p => p.poNumber === poNumber);
+      if (!po || po.status === 'Received') return;
+      po.status = 'Received';
+
+      // Auto-replenish linked inventory SKU
+      if (po.linkedSku) {
+        const invItem = state.inventory.find(i => i.sku === po.linkedSku);
+        if (invItem) {
+          invItem.qty += (po.restockQty || 10);
+        }
+      }
+
+      // Log Debit transaction in Finance Ledger
+      state.ledger.unshift({
+        date: '2026-12-03',
+        txId: `TXN-${Math.floor(77106 + Math.random() * 800)}`,
+        description: `GRN Settlement — ${po.vendor} (${po.poNumber})`,
+        category: 'Procurement & COGS',
+        type: 'Debit',
+        amount: po.amount
+      });
+
+      refreshAll();
+      showToast(`${poNumber} received! Stock replenished & ledger updated.`, 'success');
+    }
+
+    function handleCreatePO(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const nextNum = 9044 + state.purchaseOrders.length;
+      const linkedSku = fd.get('linkedSku');
+      const invObj = state.inventory.find(i => i.sku === linkedSku);
+
+      state.purchaseOrders.unshift({
+        poNumber: `PO-${nextNum}`,
+        vendor: fd.get('vendor'),
+        category: invObj ? invObj.category : 'General Supplies',
+        linkedSku,
+        restockQty: parseInt(fd.get('restockQty'), 10) || 10,
+        deliveryDate: fd.get('deliveryDate'),
+        amount: parseFloat(fd.get('amount')) || 0,
+        status: 'Pending Approval'
+      });
+
+      e.target.reset();
+      closeModal('modal-po');
+      refreshAll();
+      showToast(`Raised PO-${nextNum} and queued for approval`, 'success');
+    }
+
+    // ---------------------------------------------------------
+    // 9. HR & PAYROLL MODULE LOGIC
+    // ---------------------------------------------------------
+    function renderHR() {
+      const totalSalary = state.employees.reduce((s, e) => s + e.salary, 0);
+      const pendingSalary = state.employees.filter(e => e.payrollStatus === 'Pending').reduce((s, e) => s + e.salary, 0);
+      const paidSalary = totalSalary - pendingSalary;
+
+      document.getElementById('hr-stat-total-salary').textContent = formatINR(totalSalary);
+      document.getElementById('hr-stat-pending-salary').textContent = formatINR(pendingSalary);
+      document.getElementById('hr-stat-paid-salary').textContent = formatINR(paidSalary);
+
+      const runBtn = document.getElementById('btn-run-payroll');
+      if (pendingSalary === 0) {
+        runBtn.disabled = true;
+        runBtn.className = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-500 cursor-not-allowed';
+        runBtn.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> Dec 2026 Payroll Disbursed`;
+      } else {
+        runBtn.disabled = false;
+        runBtn.className = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition-colors';
+        runBtn.innerHTML = `<i data-lucide="banknote" class="w-4 h-4"></i> Run Monthly Payroll (${formatINR(pendingSalary)})`;
+      }
+
+      const tbody = document.getElementById('hr-table-body');
+      tbody.innerHTML = state.employees.map(emp => {
+        const isPaid = emp.payrollStatus === 'Processed';
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 font-mono text-xs font-semibold text-slate-600">${emp.id}</td>
+            <td class="py-3.5 px-4 font-semibold text-slate-900">${emp.name}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${emp.department}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${emp.role}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2">
+                <div class="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div style="width: ${emp.attendance}%" class="h-full bg-indigo-600 rounded-full"></div>
+                </div>
+                <span class="text-xs font-medium text-slate-700 tabular-nums">${emp.attendance}%</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right font-semibold text-slate-900 tabular-nums">${formatINR(emp.salary)}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${isPaid ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}">
+                ${emp.payrollStatus}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function runMonthlyPayroll() {
+      const pendingEmployees = state.employees.filter(e => e.payrollStatus === 'Pending');
+      if (pendingEmployees.length === 0) return;
+
+      const totalBatch = pendingEmployees.reduce((s, e) => s + e.salary, 0);
+      pendingEmployees.forEach(e => e.payrollStatus = 'Processed');
+
+      // Automatically record payroll batch debit in Finance General Ledger
+      state.ledger.unshift({
+        date: '2026-12-03',
+        txId: `TXN-${Math.floor(77106 + Math.random() * 800)}`,
+        description: `Monthly Payroll Batch Disbursement (${pendingEmployees.length} Staff)`,
+        category: 'Payroll & Benefits',
+        type: 'Debit',
+        amount: totalBatch
+      });
+
+      refreshAll();
+      showToast(`Disbursed ${formatINR(totalBatch)} payroll & logged in Finance`, 'success');
+    }
+
+    // ---------------------------------------------------------
+    // 10. FINANCE & ACCOUNTING MODULE LOGIC
+    // ---------------------------------------------------------
+    function setLedgerFilter(filter) {
+      state.ledgerFilter = filter;
+      ['all', 'credit', 'debit'].forEach(key => {
+        const el = document.getElementById(`ledger-filter-${key}`);
+        const matches = (key === 'all' && filter === 'ALL') || (key === 'credit' && filter === 'Credit') || (key === 'debit' && filter === 'Debit');
+        el.className = matches
+          ? 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs'
+          : 'px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900';
+      });
+      renderFinance();
+    }
+
+    function renderFinance() {
+      // Accounts Receivable = Unpaid / Overdue Sales Orders
+      const ar = state.salesOrders.filter(o => o.paymentStatus !== 'Paid').reduce((s, o) => s + o.amount, 0);
+      // Accounts Payable = Approved / Pending Purchase Orders
+      const ap = state.purchaseOrders.filter(p => p.status === 'Approved' || p.status === 'Pending Approval').reduce((s, p) => s + p.amount, 0);
+
+      // Net Cash Balance = Opening Balance + Ledger Credits - Ledger Debits
+      const netLedgerFlow = state.ledger.reduce((acc, tx) => tx.type === 'Credit' ? acc + tx.amount : acc - tx.amount, 0);
+      const cashBalance = state.baseCashBalance + netLedgerFlow;
+
+      document.getElementById('fin-ar').textContent = formatINR(ar);
+      document.getElementById('fin-ap').textContent = formatINR(ap);
+      document.getElementById('fin-cash-balance').textContent = formatINR(cashBalance);
+
+      const tbody = document.getElementById('ledger-table-body');
+      const filtered = state.ledger.filter(tx => state.ledgerFilter === 'ALL' || tx.type === state.ledgerFilter);
+
+      tbody.innerHTML = filtered.map(tx => {
+        const isCredit = tx.type === 'Credit';
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 text-xs text-slate-600">${tx.date}</td>
+            <td class="py-3.5 px-4 font-mono text-xs font-semibold text-slate-700">${tx.txId}</td>
+            <td class="py-3.5 px-4 font-medium text-slate-900">${tx.description}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${tx.category}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${isCredit ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}">
+                ${tx.type}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right font-bold tabular-nums ${isCredit ? 'text-emerald-600' : 'text-rose-600'}">
+              ${isCredit ? '+' : '-'}${formatINR(tx.amount)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleRecordLedgerEntry(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.ledger.unshift({
+        date: '2026-12-03',
+        txId: `TXN-${Math.floor(77106 + Math.random() * 800)}`,
+        description: fd.get('description').trim(),
+        category: fd.get('category'),
+        type: fd.get('type'),
+        amount: parseFloat(fd.get('amount')) || 0
+      });
+
+      e.target.reset();
+      closeModal('modal-ledger-entry');
+      refreshAll();
+      showToast('Journal entry posted to General Ledger', 'success');
+    }
+
+    // ---------------------------------------------------------
+    // 11. MODALS, TOASTS & RESET DEMO DATA
+    // ---------------------------------------------------------
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function openResetModal() {
+      openModal('modal-reset-confirm');
+    }
+
+    function confirmResetDemoData() {
+      const currentTab = state.activeTab;
+      state = getInitialData();
+      state.activeTab = currentTab;
+      closeModal('modal-reset-confirm');
+      refreshAll();
+      showToast('Demo data restored to initial state', 'info');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white border-emerald-500/50',
+        info: 'bg-slate-900 text-white border-indigo-500/50',
+        error: 'bg-rose-950 text-white border-rose-500/50'
+      };
+      toast.className = `toast-enter pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl border shadow-xl text-xs font-medium ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <span>${message}</span>
+        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white">&times;</button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 3600);
+    }
+
+    // ---------------------------------------------------------
+    // 12. MASTER REFRESH & INITIALIZATION
+    // ---------------------------------------------------------
+    function refreshAll() {
+      renderNotifications();
+      renderDashboard();
+      renderInventory();
+      renderSales();
+      renderProcurement();
+      renderHR();
+      renderFinance();
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      refreshAll();
+    });
+  </script>
+</body>
+</html>
